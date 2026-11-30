@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -13,7 +14,6 @@ namespace ToDoManager.Services {
         #region フィールド・定数
         private List<TodoItem> FItems = new List<TodoItem>();
         private int FNextId = 1;
-        private const string C_FilePath = "todos.xml";
         public const int C_MinTitleLength = 1;
         public const int C_MaxTitleLength = 20;
         public const int C_MaxContentLength = 150;
@@ -89,27 +89,52 @@ namespace ToDoManager.Services {
         }
 
         /// <summary>
-        /// XMLで保存
+        /// 取得する拡張子（XMLまたはJSON）に応じて保存する
         /// </summary>
-        public void Export() {
-            var wSerializer = new XmlSerializer(typeof(List<TodoItem>));
-            using (var wWriter = new StreamWriter(C_FilePath)) wSerializer.Serialize(wWriter, FItems);
+        /// <param name="vFilePath">保存するファイルのパス名</param>
+        public void Export(string vFilePath) {
+            if (string.IsNullOrWhiteSpace(vFilePath)) throw new ArgumentException("保存先のファイルパスを指定してください。");
+
+            switch (Path.GetExtension(vFilePath).ToLower()) {
+                case ".xml":
+                    var wSerializer = new XmlSerializer(typeof(List<TodoItem>));
+                    using (var wWriter = new StreamWriter(vFilePath)) wSerializer.Serialize(wWriter, FItems);
+                    break;
+
+                case ".json":
+                    string wJson = JsonConvert.SerializeObject(FItems, Formatting.Indented);
+                    File.WriteAllText(vFilePath, wJson);
+                    break;
+
+                default:
+                    throw new NotSupportedException("対応していないファイル形式です。");
+            }
         }
 
         /// <summary>
-        /// XMLで読込
+        /// 取得する拡張子（XMLまたはJSON）に応じて読み込む
         /// </summary>
-        public bool Import() {
-            if (!File.Exists(C_FilePath)) return false;
+        /// <param name="vFilePath">読み込むファイルのパス名</param>
+        public void Import(string vFilePath) {
+            if (string.IsNullOrWhiteSpace(vFilePath) || !File.Exists(vFilePath)) throw new ArgumentException("読込先のファイルパスを指定してください。");
 
-            var wSerializer = new XmlSerializer(typeof(List<TodoItem>));
-            using (var wStreamReader = new StreamReader(C_FilePath)) {
-                FItems = (List<TodoItem>)wSerializer.Deserialize(wStreamReader);
+            switch (Path.GetExtension(vFilePath).ToLower()) {
+                case ".xml":
+                    var wSerializer = new XmlSerializer(typeof(List<TodoItem>));
+                    using (var wStreamReader = new StreamReader(vFilePath)) {
+                        FItems = (List<TodoItem>)wSerializer.Deserialize(wStreamReader);
+                    }
+                    break;
+
+                case ".json":
+                    string wJson = File.ReadAllText(vFilePath);
+                    FItems = JsonConvert.DeserializeObject<List<TodoItem>>(wJson) ?? new List<TodoItem>();
+                    break;
+
+                default:
+                    throw new NotSupportedException("対応していないファイル形式です。");
             }
-
             FNextId = FItems.Any() ? FItems.Max(x => x.Id) + 1 : 1;
-
-            return true;
         }
 
         /// <summary>

@@ -86,6 +86,38 @@ namespace ToDoManager {
         }
 
         /// <summary>
+        /// エクスプローラーを開き、保存するファイル名を受け取る
+        /// </summary>
+        /// <returns>保存するファイル名</returns>
+        private string SelectSaveFile() {
+            using (var wSaveFileDialog = new SaveFileDialog()) {
+                wSaveFileDialog.Title = "保存するファイル名を入力してください";
+                wSaveFileDialog.Filter = "XMLファイル(*.xml)|*.xml|JSONファイル(*.json)|*.json";
+                wSaveFileDialog.InitialDirectory = AppDomain.CurrentDomain.BaseDirectory;
+
+                if (wSaveFileDialog.ShowDialog() != DialogResult.OK) return null;
+
+                return wSaveFileDialog.FileName;
+            }
+        }
+
+        /// <summary>
+        /// エクスプローラーを開き、読み込むファイルを選択する
+        /// </summary>
+        /// <returns>読み込むファイル名</returns>
+        private string SelectLoadFile() {
+            using (var wLoadFileDialog = new OpenFileDialog()) {
+                wLoadFileDialog.Title = "読み込むToDoファイルを選択してください";
+                wLoadFileDialog.Filter = "ToDoファイル(*.xml;*.json)|*.xml;*.json|XMLファイル(*.xml)|*.xml|JSONファイル(*.json)|*.json";
+                wLoadFileDialog.InitialDirectory = AppDomain.CurrentDomain.BaseDirectory;
+
+                if (wLoadFileDialog.ShowDialog() != DialogResult.OK) return null;
+
+                return wLoadFileDialog.FileName;
+            }
+        }
+
+        /// <summary>
         /// アイテムを削除
         /// </summary>
         private void DeleteItem() {
@@ -104,15 +136,34 @@ namespace ToDoManager {
         private void FBtnEdit_Click(object sender, EventArgs e) => EditItem();
         private void FBtnDelete_Click(object sender, EventArgs e) => DeleteItem();
         private void FBtnSave_Click(object sender, EventArgs e) {
-            FService.Export();
-            MessageBox.Show(this, "データを保存しました。", "情報", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            var wFilePath = SelectSaveFile();
+            if (wFilePath == null) return;
+
+            try {
+                FService.Export(wFilePath);
+                MessageBox.Show(this, "データを保存しました。", "情報", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            } catch (ArgumentException wEx) {
+                MessageBox.Show(this, wEx.Message, "エラー", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            } catch (NotSupportedException wEx) {
+                MessageBox.Show(this, wEx.Message, "エラー", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            } catch (Exception wEx) {
+                MessageBox.Show(this, $"保存に失敗しました：{wEx.Message}", "エラー", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
         private void FBtnLoad_Click(object sender, EventArgs e) {
-            if (FService.Import()) {
+            var wFilePath = SelectLoadFile();
+            if (wFilePath == null) return;
+
+            try {
+                FService.Import(wFilePath);
                 UpdateList();
                 MessageBox.Show(this, "データを読み込みました。", "情報", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            } else {
-                MessageBox.Show(this, "指定ファイルが存在しません", "エラー", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            } catch (ArgumentException wEx) {
+                MessageBox.Show(this, wEx.Message, "エラー", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            } catch (NotSupportedException wEx) {
+                MessageBox.Show(this, wEx.Message, "エラー", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            } catch (Exception wEx) {
+                MessageBox.Show(this, $"読込に失敗しました：{wEx.Message}", "エラー", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
         private void FTxtSearch_TextChanged(object sender, EventArgs e) => UpdateList();
