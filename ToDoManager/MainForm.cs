@@ -88,6 +88,14 @@ namespace ToDoManager {
         }
 
         /// <summary>
+        /// 読込や保存時に使用したファイル名を記憶する。
+        /// </summary>
+        /// <param name="vFilePath">記憶するファイル名</param>
+        private void RememberFilePath(string vFilePath) {
+            FSelectedFilePath = vFilePath;
+        }
+
+        /// <summary>
         /// エクスプローラーを開き、保存するファイル名を受け取る
         /// </summary>
         /// <returns>保存するファイル名</returns>
@@ -96,11 +104,11 @@ namespace ToDoManager {
                 wSaveFileDialog.Title = "保存するファイル名を入力してください";
                 wSaveFileDialog.Filter = "XMLファイル(*.xml)|*.xml|JSONファイル(*.json)|*.json";
                 wSaveFileDialog.InitialDirectory = AppDomain.CurrentDomain.BaseDirectory;
-                wSaveFileDialog.FileName = FSelectedFilePath;
+                wSaveFileDialog.FileName = Path.GetFileName(FSelectedFilePath);
 
                 if (wSaveFileDialog.ShowDialog() != DialogResult.OK) return null;
 
-                return FSelectedFilePath = wSaveFileDialog.FileName;
+                return wSaveFileDialog.FileName;
             }
         }
 
@@ -116,7 +124,7 @@ namespace ToDoManager {
 
                 if (wLoadFileDialog.ShowDialog() != DialogResult.OK) return null;
 
-                return FSelectedFilePath = wLoadFileDialog.FileName;
+                return wLoadFileDialog.FileName;
             }
         }
 
@@ -144,6 +152,7 @@ namespace ToDoManager {
 
             try {
                 FService.Export(wFilePath);
+                RememberFilePath(wFilePath);
                 MessageBox.Show(this, "データを保存しました。", "情報", MessageBoxButtons.OK, MessageBoxIcon.Information);
             } catch (Exception wEx) when (wEx is ArgumentException || wEx is NotSupportedException) {
                 MessageBox.Show(this, wEx.Message, "エラー", MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -157,6 +166,7 @@ namespace ToDoManager {
 
             try {
                 FService.Import(wFilePath);
+                RememberFilePath(wFilePath);
                 UpdateList();
                 MessageBox.Show(this, "データを読み込みました。", "情報", MessageBoxButtons.OK, MessageBoxIcon.Information);
             } catch (Exception wEx) when (wEx is ArgumentException || wEx is NotSupportedException || wEx is FileNotFoundException) {
