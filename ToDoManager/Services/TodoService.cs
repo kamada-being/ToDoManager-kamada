@@ -1,9 +1,7 @@
-﻿using Newtonsoft.Json;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Xml.Serialization;
 using ToDoManager.Models;
 
 namespace ToDoManager.Services {
@@ -14,9 +12,15 @@ namespace ToDoManager.Services {
         #region フィールド・定数
         private List<TodoItem> FItems = new List<TodoItem>();
         private int FNextId = 1;
+        public const string C_FilePath = "todos.xml";
         public const int C_MinTitleLength = 1;
         public const int C_MaxTitleLength = 20;
         public const int C_MaxContentLength = 150;
+
+        private readonly Dictionary<string, ITodoStorage> FStores = new Dictionary<string, ITodoStorage>(StringComparer.OrdinalIgnoreCase){
+            { ".xml" , new XmlTodoStorage() },
+            { ".json" , new JsonTodoStorage() },
+        };
         #endregion
 
         /// <summary>
@@ -89,26 +93,26 @@ namespace ToDoManager.Services {
         }
 
         /// <summary>
+        /// 拡張子に応じたストレージを選択するヘルパーメソッド
+        /// </summary>
+        /// <param name="vFilePath">選択されたファイル名</param>
+        /// <returns>拡張子に合わせたストレージ</returns>
+        private ITodoStorage GetStorage(string vFilePath) {
+            string wExtension = Path.GetExtension(vFilePath);
+            if (!FStores.TryGetValue(wExtension, out var wStorage)) throw new NotSupportedException("対応していないファイル形式です。");
+
+            return wStorage;
+        }
+
+        /// <summary>
         /// 取得する拡張子（XMLまたはJSON）に応じて保存する
         /// </summary>
         /// <param name="vFilePath">保存するファイルのパス名</param>
         public void Export(string vFilePath) {
-            if (string.IsNullOrWhiteSpace(vFilePath)) throw new ArgumentException("保存先のファイルパスを指定してください。");
+            if (string.IsNullOrWhiteSpace(vFilePath)) throw new ArgumentException("保存するファイル名を入力してください。");
 
-            switch (Path.GetExtension(vFilePath).ToLower()) {
-                case ".xml":
-                    var wSerializer = new XmlSerializer(typeof(List<TodoItem>));
-                    using (var wWriter = new StreamWriter(vFilePath)) wSerializer.Serialize(wWriter, FItems);
-                    break;
-
-                case ".json":
-                    string wJson = JsonConvert.SerializeObject(FItems, Formatting.Indented);
-                    File.WriteAllText(vFilePath, wJson);
-                    break;
-
-                default:
-                    throw new NotSupportedException("対応していないファイル形式です。");
-            }
+            ITodoStorage wStorage = GetStorage(vFilePath);
+            wStorage.Save(vFilePath, FItems);
         }
 
         /// <summary>
@@ -116,24 +120,12 @@ namespace ToDoManager.Services {
         /// </summary>
         /// <param name="vFilePath">読み込むファイルのパス名</param>
         public void Import(string vFilePath) {
-            if (string.IsNullOrWhiteSpace(vFilePath) || !File.Exists(vFilePath)) throw new ArgumentException("読込先のファイルパスを指定してください。");
+            if (string.IsNullOrWhiteSpace(vFilePath)) throw new ArgumentException("読込先のファイルパスを指定してください。");
+            if (!File.Exists(vFilePath)) throw new FileNotFoundException("指定したファイルパスが見つかりません。");
 
-            switch (Path.GetExtension(vFilePath).ToLower()) {
-                case ".xml":
-                    var wSerializer = new XmlSerializer(typeof(List<TodoItem>));
-                    using (var wStreamReader = new StreamReader(vFilePath)) {
-                        FItems = (List<TodoItem>)wSerializer.Deserialize(wStreamReader);
-                    }
-                    break;
+            ITodoStorage wStorage = GetStorage(vFilePath);
 
-                case ".json":
-                    string wJson = File.ReadAllText(vFilePath);
-                    FItems = JsonConvert.DeserializeObject<List<TodoItem>>(wJson) ?? new List<TodoItem>();
-                    break;
-
-                default:
-                    throw new NotSupportedException("対応していないファイル形式です。");
-            }
+            FItems = wStorage.Load(vFilePath);
             FNextId = FItems.Any() ? FItems.Max(x => x.Id) + 1 : 1;
         }
 

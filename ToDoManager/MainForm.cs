@@ -1,4 +1,5 @@
 ﻿using System;
+using System.IO;
 using System.Windows.Forms;
 using ToDoManager.Models;
 using ToDoManager.Services;
@@ -10,6 +11,7 @@ namespace ToDoManager {
     public partial class MainForm : Form {
         #region フィールド・初期化
         private readonly TodoService FService = new TodoService();
+        private string FSelectedFilePath = TodoService.C_FilePath;
 
         public MainForm() {
             InitializeComponent();
@@ -78,9 +80,9 @@ namespace ToDoManager {
                     FService.AddOrUpdate(wForm.Item);
                     UpdateList();
                 } catch (ArgumentException wEx) {
-                    MessageBox.Show(this, wEx.Message, "入力エラー", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(this, wEx.Message, "エラー", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 } catch (Exception wEx) {
-                    MessageBox.Show(this, $"保存に失敗しました：{wEx.Message}", "システムエラー", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show(this, $"保存に失敗しました：{wEx.Message}", "エラー", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
         }
@@ -94,10 +96,11 @@ namespace ToDoManager {
                 wSaveFileDialog.Title = "保存するファイル名を入力してください";
                 wSaveFileDialog.Filter = "XMLファイル(*.xml)|*.xml|JSONファイル(*.json)|*.json";
                 wSaveFileDialog.InitialDirectory = AppDomain.CurrentDomain.BaseDirectory;
+                wSaveFileDialog.FileName = FSelectedFilePath;
 
                 if (wSaveFileDialog.ShowDialog() != DialogResult.OK) return null;
 
-                return wSaveFileDialog.FileName;
+                return FSelectedFilePath = wSaveFileDialog.FileName;
             }
         }
 
@@ -113,7 +116,7 @@ namespace ToDoManager {
 
                 if (wLoadFileDialog.ShowDialog() != DialogResult.OK) return null;
 
-                return wLoadFileDialog.FileName;
+                return FSelectedFilePath = wLoadFileDialog.FileName;
             }
         }
 
@@ -142,9 +145,7 @@ namespace ToDoManager {
             try {
                 FService.Export(wFilePath);
                 MessageBox.Show(this, "データを保存しました。", "情報", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            } catch (ArgumentException wEx) {
-                MessageBox.Show(this, wEx.Message, "エラー", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            } catch (NotSupportedException wEx) {
+            } catch (Exception wEx) when (wEx is ArgumentException || wEx is NotSupportedException) {
                 MessageBox.Show(this, wEx.Message, "エラー", MessageBoxButtons.OK, MessageBoxIcon.Error);
             } catch (Exception wEx) {
                 MessageBox.Show(this, $"保存に失敗しました：{wEx.Message}", "エラー", MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -158,9 +159,7 @@ namespace ToDoManager {
                 FService.Import(wFilePath);
                 UpdateList();
                 MessageBox.Show(this, "データを読み込みました。", "情報", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            } catch (ArgumentException wEx) {
-                MessageBox.Show(this, wEx.Message, "エラー", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            } catch (NotSupportedException wEx) {
+            } catch (Exception wEx) when (wEx is ArgumentException || wEx is NotSupportedException || wEx is FileNotFoundException) {
                 MessageBox.Show(this, wEx.Message, "エラー", MessageBoxButtons.OK, MessageBoxIcon.Error);
             } catch (Exception wEx) {
                 MessageBox.Show(this, $"読込に失敗しました：{wEx.Message}", "エラー", MessageBoxButtons.OK, MessageBoxIcon.Error);
