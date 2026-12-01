@@ -18,16 +18,10 @@ namespace ToDoManager.Services {
         public const int C_MaxContentLength = 150;
 
         private readonly Dictionary<string, ITodoStorage> FStores = new Dictionary<string, ITodoStorage>(StringComparer.OrdinalIgnoreCase){
-            { ".xml" , new XmlTodoStorage() },
-            { ".json" , new JsonTodoStorage() },
+            { ".xml", new XmlTodoStorage() },
+            { ".json", new JsonTodoStorage() },
         };
         #endregion
-
-        /// <summary>
-        /// コンストラクタ
-        /// </summary>
-        public TodoService() {
-        }
 
         #region メソッド
         /// <summary>
@@ -98,7 +92,7 @@ namespace ToDoManager.Services {
         /// <param name="vFilePath">選択されたファイル名</param>
         /// <returns>拡張子に合わせたストレージ</returns>
         private ITodoStorage GetStorage(string vFilePath) {
-            string wExtension = Path.GetExtension(vFilePath);
+            var wExtension = Path.GetExtension(vFilePath);
             if (!FStores.TryGetValue(wExtension, out var wStorage)) throw new NotSupportedException("対応していないファイル形式です。");
 
             return wStorage;

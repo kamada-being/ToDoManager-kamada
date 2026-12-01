@@ -15,7 +15,7 @@ namespace ToDoManager.Services {
         /// <param name="vFilePath">保存先のファイルパス</param>
         /// <param name="vItems">保存するTodoItemのリスト</param>
         void Save(string vFilePath, IReadOnlyList<TodoItem> vItems);
-        
+
         /// <summary>
         /// 指定されたファイルパスから、Todoアイテムの一覧を読み込む
         /// </summary>
@@ -53,7 +53,7 @@ namespace ToDoManager.Services {
             File.WriteAllText(vFilePath, wJson);
         }
 
-
+        /// <inheritdoc />
         public List<TodoItem> Load(string vFilePath) {
             string wJson = File.ReadAllText(vFilePath);
             return JsonConvert.DeserializeObject<List<TodoItem>>(wJson) ?? new List<TodoItem>();
