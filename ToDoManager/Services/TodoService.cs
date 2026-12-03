@@ -12,7 +12,6 @@ namespace ToDoManager.Services {
         #region フィールド・定数
         private List<TodoItem> FItems = new List<TodoItem>();
         private int FNextId = 1;
-        public const string C_FilePath = "todos.xml";
         public const int C_MinTitleLength = 1;
         public const int C_MaxTitleLength = 20;
         public const int C_MaxContentLength = 150;

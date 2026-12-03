@@ -9,9 +9,11 @@ namespace ToDoManager {
     /// メインのToDo管理フォーム
     /// </summary>
     public partial class MainForm : Form {
-        #region フィールド・初期化
+        #region フィールド・定数
         private readonly TodoService FService = new TodoService();
-        private string FSelectedFilePath = TodoService.C_FilePath;
+
+        private const string C_FileName = "todos.xml";
+        private string FSelectedFilePath = C_FileName;
 
         public MainForm() {
             InitializeComponent();
@@ -88,18 +90,18 @@ namespace ToDoManager {
         }
 
         /// <summary>
-        /// 読込や保存時に使用したファイル名を記憶する。
+        /// 読込や保存時に使用したファイルパスを記憶する。
         /// </summary>
-        /// <param name="vFilePath">記憶するファイル名</param>
+        /// <param name="vFilePath">記憶するファイルパス</param>
         private void RememberFilePath(string vFilePath) {
             FSelectedFilePath = vFilePath;
         }
 
         /// <summary>
-        /// エクスプローラーを開き、保存するファイル名を受け取る
+        /// エクスプローラーを開き、保存するファイルパスを取得する
         /// </summary>
-        /// <returns>保存するファイル名</returns>
-        private string SelectSaveFile() {
+        /// <returns>保存するファイルパス</returns>
+        private string GetSaveFilePath() {
             using (var wSaveFileDialog = new SaveFileDialog()) {
                 wSaveFileDialog.Title = "保存するファイル名を入力してください";
                 wSaveFileDialog.Filter = "XMLファイル(*.xml)|*.xml|JSONファイル(*.json)|*.json";
@@ -113,10 +115,10 @@ namespace ToDoManager {
         }
 
         /// <summary>
-        /// エクスプローラーを開き、読み込むファイルを選択する
+        /// エクスプローラーを開き、読み込むファイルパスを取得する
         /// </summary>
-        /// <returns>読み込むファイル名</returns>
-        private string SelectLoadFile() {
+        /// <returns>読み込むファイルパス</returns>
+        private string GetLoadFilePath() {
             using (var wLoadFileDialog = new OpenFileDialog()) {
                 wLoadFileDialog.Title = "読み込むToDoファイルを選択してください";
                 wLoadFileDialog.Filter = "ToDoファイル(*.xml;*.json)|*.xml;*.json|XMLファイル(*.xml)|*.xml|JSONファイル(*.json)|*.json";
@@ -147,7 +149,7 @@ namespace ToDoManager {
         private void FBtnEdit_Click(object sender, EventArgs e) => EditItem();
         private void FBtnDelete_Click(object sender, EventArgs e) => DeleteItem();
         private void FBtnSave_Click(object sender, EventArgs e) {
-            var wFilePath = SelectSaveFile();
+            var wFilePath = GetSaveFilePath();
             if (wFilePath == null) return;
 
             try {
@@ -161,7 +163,7 @@ namespace ToDoManager {
             }
         }
         private void FBtnLoad_Click(object sender, EventArgs e) {
-            var wFilePath = SelectLoadFile();
+            var wFilePath = GetLoadFilePath();
             if (wFilePath == null) return;
 
             try {
