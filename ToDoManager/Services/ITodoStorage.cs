@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Xml.Serialization;
 using Newtonsoft.Json;
@@ -37,8 +38,12 @@ namespace ToDoManager.Services {
         /// <inheritdoc />
         public List<TodoItem> Load(string vFilePath) {
             var wSerializer = new XmlSerializer(typeof(List<TodoItem>));
-            using (var wStreamReader = new StreamReader(vFilePath)) {
-                return (List<TodoItem>)wSerializer.Deserialize(wStreamReader) ?? new List<TodoItem>();
+            try {
+                using (var wStreamReader = new StreamReader(vFilePath)) {
+                    return (List<TodoItem>)wSerializer.Deserialize(wStreamReader) ?? new List<TodoItem>();
+                }
+            } catch (InvalidOperationException wEx) {
+                throw new InvalidDataException("XMLファイルの形式が不正です。", wEx);
             }
         }
     }
@@ -56,7 +61,11 @@ namespace ToDoManager.Services {
         /// <inheritdoc />
         public List<TodoItem> Load(string vFilePath) {
             string wJson = File.ReadAllText(vFilePath);
-            return JsonConvert.DeserializeObject<List<TodoItem>>(wJson) ?? new List<TodoItem>();
+            try {
+                return JsonConvert.DeserializeObject<List<TodoItem>>(wJson) ?? new List<TodoItem>();
+            } catch (JsonException wEx) {
+                throw new InvalidDataException("JSONファイルの形式が不正です。", wEx);
+            }
         }
     }
 }
