@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.Linq;
 using System.Windows.Forms;
 using ToDoManager.Models;
 using ToDoManager.Services;
@@ -25,13 +26,16 @@ namespace ToDoManager {
 
         #region UI操作
         /// <summary>
-        /// ToDoリストを更新
+        /// ToDoリストを更新し、Todo件数をステータスバーに反映する
         /// </summary>
         private void UpdateList() {
+            var wSearchedList = FService.SearchItems(FTxtSearch.Text);
+
             FLstItems.Items.Clear();
-            foreach (var wItem in FService.SearchItems(FTxtSearch.Text)) FLstItems.Items.Add(wItem);
+            foreach (var wItem in wSearchedList) FLstItems.Items.Add(wItem);
 
             UpdateItemDetail(FLstItems.SelectedItem as TodoItem);
+            FTodoCountStatusLabel.Text = $"全件数: {wSearchedList.Count} 件 / 未完了: {wSearchedList.Count(x => !x.IsCompleted)} 件";
         }
 
         /// <summary>
