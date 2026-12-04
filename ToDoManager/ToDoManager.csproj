@@ -71,6 +71,7 @@
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Services\TodoService.cs" />
+    <Compile Include="Services\ITodoStorage.cs" />
     <Compile Include="TodoEditForm.cs">
       <SubType>Form</SubType>
     </Compile>

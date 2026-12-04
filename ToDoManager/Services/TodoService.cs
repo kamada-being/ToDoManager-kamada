@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Xml.Serialization;
 using ToDoManager.Models;
 
 namespace ToDoManager.Services {
@@ -13,17 +12,15 @@ namespace ToDoManager.Services {
         #region フィールド・定数
         private List<TodoItem> FItems = new List<TodoItem>();
         private int FNextId = 1;
-        private const string C_FilePath = "todos.xml";
         public const int C_MinTitleLength = 1;
         public const int C_MaxTitleLength = 20;
         public const int C_MaxContentLength = 150;
-        #endregion
 
-        /// <summary>
-        /// コンストラクタ
-        /// </summary>
-        public TodoService() {
-        }
+        private readonly Dictionary<string, ITodoStorage> FStores = new Dictionary<string, ITodoStorage>(StringComparer.OrdinalIgnoreCase){
+            { ".xml", new XmlTodoStorage() },
+            { ".json", new JsonTodoStorage() },
+        };
+        #endregion
 
         #region メソッド
         /// <summary>
@@ -89,27 +86,40 @@ namespace ToDoManager.Services {
         }
 
         /// <summary>
-        /// XMLで保存
+        /// 拡張子に応じたストレージを選択するヘルパーメソッド
         /// </summary>
-        public void Export() {
-            var wSerializer = new XmlSerializer(typeof(List<TodoItem>));
-            using (var wWriter = new StreamWriter(C_FilePath)) wSerializer.Serialize(wWriter, FItems);
+        /// <param name="vFilePath">選択されたファイル名</param>
+        /// <returns>拡張子に合わせたストレージ</returns>
+        private ITodoStorage GetStorage(string vFilePath) {
+            var wExtension = Path.GetExtension(vFilePath);
+            if (!FStores.TryGetValue(wExtension, out var wStorage)) throw new NotSupportedException("対応していないファイル形式です。");
+
+            return wStorage;
         }
 
         /// <summary>
-        /// XMLで読込
+        /// 取得する拡張子（XMLまたはJSON）に応じて保存する
         /// </summary>
-        public bool Import() {
-            if (!File.Exists(C_FilePath)) return false;
+        /// <param name="vFilePath">保存するファイルのパス名</param>
+        public void Export(string vFilePath) {
+            if (string.IsNullOrWhiteSpace(vFilePath)) throw new ArgumentException("保存するファイル名を入力してください。");
 
-            var wSerializer = new XmlSerializer(typeof(List<TodoItem>));
-            using (var wStreamReader = new StreamReader(C_FilePath)) {
-                FItems = (List<TodoItem>)wSerializer.Deserialize(wStreamReader);
-            }
+            ITodoStorage wStorage = GetStorage(vFilePath);
+            wStorage.Save(vFilePath, FItems);
+        }
 
+        /// <summary>
+        /// 取得する拡張子（XMLまたはJSON）に応じて読み込む
+        /// </summary>
+        /// <param name="vFilePath">読み込むファイルのパス名</param>
+        public void Import(string vFilePath) {
+            if (string.IsNullOrWhiteSpace(vFilePath)) throw new ArgumentException("読込先のファイルパスを指定してください。");
+            if (!File.Exists(vFilePath)) throw new FileNotFoundException("指定したファイルパスが見つかりません。");
+
+            ITodoStorage wStorage = GetStorage(vFilePath);
+
+            FItems = wStorage.Load(vFilePath);
             FNextId = FItems.Any() ? FItems.Max(x => x.Id) + 1 : 1;
-
-            return true;
         }
 
         /// <summary>
