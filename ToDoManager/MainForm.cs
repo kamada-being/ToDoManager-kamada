@@ -13,7 +13,7 @@ namespace ToDoManager {
         private readonly TodoService FService = new TodoService();
 
         private const string C_FileName = "todos.xml";
-        private string FSelectedFilePath = C_FileName;
+        private string FSelectedFilePath = string.Empty;
 
         public MainForm() {
             InitializeComponent();
@@ -105,8 +105,14 @@ namespace ToDoManager {
             using (var wSaveFileDialog = new SaveFileDialog()) {
                 wSaveFileDialog.Title = "保存するファイル名を入力してください";
                 wSaveFileDialog.Filter = "XMLファイル(*.xml)|*.xml|JSONファイル(*.json)|*.json";
-                wSaveFileDialog.InitialDirectory = AppDomain.CurrentDomain.BaseDirectory;
-                wSaveFileDialog.FileName = Path.GetFileName(FSelectedFilePath);
+
+                if (string.IsNullOrEmpty(FSelectedFilePath)) {
+                    wSaveFileDialog.InitialDirectory = AppDomain.CurrentDomain.BaseDirectory;
+                    wSaveFileDialog.FileName = C_FileName;
+                } else {
+                    wSaveFileDialog.InitialDirectory = Path.GetDirectoryName(FSelectedFilePath);
+                    wSaveFileDialog.FileName = Path.GetFileName(FSelectedFilePath);
+                }
 
                 if (wSaveFileDialog.ShowDialog() != DialogResult.OK) return null;
 
