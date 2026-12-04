@@ -181,7 +181,8 @@ namespace ToDoManager {
                 RememberFilePath(wFilePath);
                 UpdateList();
                 MessageBox.Show(this, "データを読み込みました。", "情報", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            } catch (Exception wEx) when (wEx is ArgumentException || wEx is NotSupportedException || wEx is FileNotFoundException) {
+            } catch (Exception wEx) when (wEx is ArgumentException || wEx is NotSupportedException ||
+                                            wEx is FileNotFoundException || wEx is InvalidDataException) {
                 MessageBox.Show(this, wEx.Message, "エラー", MessageBoxButtons.OK, MessageBoxIcon.Error);
             } catch (Exception wEx) {
                 MessageBox.Show(this, $"読込に失敗しました：{wEx.Message}", "エラー", MessageBoxButtons.OK, MessageBoxIcon.Error);
