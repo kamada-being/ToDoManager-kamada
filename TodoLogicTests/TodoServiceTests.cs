@@ -83,13 +83,11 @@ namespace ToDoManagerTests {
 
             var wItem = CreateDefaultItem();
             wService.AddOrUpdate(wItem);
+            Assert.That(wService.GetItems()[0].Priority, Is.EqualTo(PriorityEnum.中));
 
-            var wItems = wService.GetItems();
-            Assert.That(wItems[0].Priority, Is.EqualTo(PriorityEnum.中));
-
-            wItem.Priority = vPriority;
-            wService.AddOrUpdate(wItem);
-            Assert.That(wItems[0].Priority, Is.EqualTo(vPriority));
+            var wUpdateItem = new TodoItem { Id = wItem.Id, Title = wItem.Title, Priority = vPriority };
+            wService.AddOrUpdate(wUpdateItem);
+            Assert.That(wService.GetItems()[0].Priority, Is.EqualTo(vPriority));
         }
 
         /// <summary>
@@ -105,14 +103,15 @@ namespace ToDoManagerTests {
             wService.AddOrUpdate(wItem2);
 
             var wItemsBeforeDelete = wService.GetItems().ToList();
-            Assert.That(wItemsBeforeDelete.Count, Is.EqualTo(2));
-            Assert.That(wItem1.Id == wItemsBeforeDelete[0].Id && wItem2.Id == wItemsBeforeDelete[1].Id, Is.True);
+
+            Assert.That(wItemsBeforeDelete[0].Id, Is.EqualTo(wItem1.Id));
+            Assert.That(wItemsBeforeDelete[1].Id, Is.EqualTo(wItem2.Id));
 
             wService.Delete(wItem1.Id);
 
             var wItemsAfterDelete = wService.GetItems().ToList();
             Assert.That(wItemsAfterDelete.Count, Is.EqualTo(1));
-            Assert.That(wItem2.Id == wItemsAfterDelete[0].Id, Is.True);
+            Assert.That(wItemsAfterDelete[0].Id, Is.EqualTo(wItem2.Id));
         }
 
         /// <summary>
@@ -334,8 +333,10 @@ namespace ToDoManagerTests {
         /// <summary>
         /// SearchItemsで検索キーワードの前後に空白があってもトリムされて一致すること
         /// </summary>
-        [Test]
-        public void SearchItems_検索キーワードの前後に空白がある場合_トリムされて一致するアイテムが返る() {
+        /// <param name="vKeyword">検索するタイトル名</param>
+        [TestCase(" Test1 ")]
+        [TestCase("　Test1　")]
+        public void SearchItems_検索キーワードの前後に空白がある場合_トリムされて一致するアイテムが返る(string vKeyword) {
             var wService = new TodoService();
             var wItem1 = CreateDefaultItem();
             wItem1.Title = "Test1";
@@ -346,7 +347,7 @@ namespace ToDoManagerTests {
             wService.AddOrUpdate(wItem1);
             wService.AddOrUpdate(wItem2);
 
-            var wResult = wService.SearchItems("　Test1　");
+            var wResult = wService.SearchItems(vKeyword);
             Assert.That(wResult.Count, Is.EqualTo(1));
             Assert.That(wResult[0].Title, Is.EqualTo("Test1"));
         }
@@ -409,7 +410,8 @@ namespace ToDoManagerTests {
             wService.AddOrUpdate(wItem1);
             wService.AddOrUpdate(wItem2);
 
-            Assert.That(() => wService.SearchItems("Test"), Throws.Nothing);
+            Assert.That(() => wService.SearchItems("2"), Throws.Nothing);
+            Assert.That(wService.SearchItems("2").Count, Is.EqualTo(1));
         }
 
         /// <summary>
@@ -430,10 +432,34 @@ namespace ToDoManagerTests {
             wService.AddOrUpdate(wItem2);
 
             Assert.That(() => wService.SearchItems("Content"), Throws.Nothing);
+            Assert.That(wService.SearchItems("Content").Count, Is.EqualTo(1));
         }
         #endregion
 
         #region 異常系
+
+        /// <summary>
+        /// AddOrUpdateの値がnullの場合、ArgumentNullExceptionが発生すること
+        /// </summary>
+        [Test]
+        public void AddOrUpdate_値がnullの場合_ArgumentNullExceptionが発生する() {
+            var wService = new TodoService();
+            TodoItem wItem = null;
+            Assert.That(() => wService.AddOrUpdate(wItem), Throws.TypeOf<ArgumentNullException>());
+        }
+
+        /// <summary>
+        /// AddOrUpdateの値が存在しないIDの場合、InvalidOperationExceptionが発生すること
+        /// </summary>
+        [Test]
+        public void AddOrUpdate_値が存在しないIDの場合_InvalidOperationExceptionが発生する() {
+            var wService = new TodoService();
+            var wItem = CreateDefaultItem();
+            wItem.Id = 999;
+
+            Assert.That(() => wService.AddOrUpdate(wItem), Throws.TypeOf<InvalidOperationException>());
+        }
+
         /// <summary>
         /// Validateでタイトルが未入力または空白のみの場合にArgumentExceptionが発生すること
         /// </summary>
@@ -513,7 +539,7 @@ namespace ToDoManagerTests {
                 Title = "XMLテスト",
                 Content = "XML形式で保存と読込のテスト",
                 DueDate = DateTime.Today,
-                IsCompleted = false,
+                IsCompleted = true,
                 Priority = PriorityEnum.高
             };
 
@@ -530,7 +556,7 @@ namespace ToDoManagerTests {
             Assert.That(wLoadedItems[0].Title, Is.EqualTo("XMLテスト"));
             Assert.That(wLoadedItems[0].Content, Is.EqualTo("XML形式で保存と読込のテスト"));
             Assert.That(wLoadedItems[0].DueDate, Is.EqualTo(DateTime.Today));
-            Assert.That(wLoadedItems[0].IsCompleted, Is.False);
+            Assert.That(wLoadedItems[0].IsCompleted, Is.True);
             Assert.That(wLoadedItems[0].Priority, Is.EqualTo(PriorityEnum.高));
         }
 
@@ -550,6 +576,7 @@ namespace ToDoManagerTests {
             Assert.That(wItem1.Id, Is.EqualTo(1));
             Assert.That(wItem2.Id, Is.EqualTo(2));
 
+            wSaveService.Delete(wItem1.Id);
             wSaveService.Export(wFilePath);
 
             var wLoadService = new TodoService();
@@ -559,6 +586,22 @@ namespace ToDoManagerTests {
             wLoadService.AddOrUpdate(wItem3);
 
             Assert.That(wItem3.Id, Is.EqualTo(3));
+        }
+
+        /// <summary>
+        /// Jsonファイルの中身が空またはnullとだけ書いてある場合に、例外が発生せず0件になること
+        /// </summary>
+        /// <param name="vText">ファイルに書き込む内容</param>
+        [TestCase("")]
+        [TestCase("null")]
+        public void Import_JSONファイルの中身が空またはnullとだけ書いてある場合_例外が発生せず0件になる(string vText) {
+            var wFilePath = Path.Combine(FTempDirectory, "Test.json");
+            File.WriteAllText(wFilePath, vText);
+
+            var wLoadService = new TodoService();
+            
+            Assert.That(() => wLoadService.Import(wFilePath), Throws.Nothing);
+            Assert.That(wLoadService.GetItems().Count, Is.EqualTo(0));
         }
         #endregion
 
@@ -603,11 +646,13 @@ namespace ToDoManagerTests {
             Assert.That(() => wLoadService.Import(wFilePath), Throws.TypeOf<InvalidDataException>());
         }
         /// <summary>
-        /// Importで不正な拡張子のファイルの読込を行い、NotSupportedExceptionが発生すること
+        /// Importで不正な拡張子(.txtまたは拡張子なし）のファイルの読込を行い、NotSupportedExceptionが発生すること
         /// </summary>
-        [Test]
-        public void Import_不正な拡張子のファイルを読込_NotSupportedExceptionが発生する() {
-            var wFilePath = Path.Combine(FTempDirectory, "test.txt");
+        /// <param name="vFileName">読み込むファイル名</param>
+        [TestCase("test.txt")]
+        [TestCase("test")]
+        public void Import_不正な拡張子のファイルを読込_NotSupportedExceptionが発生する(string vFileName) {
+            var wFilePath = Path.Combine(FTempDirectory, vFileName);
             File.WriteAllText(wFilePath, "dummy");
 
             var wLoadService = new TodoService();
@@ -631,10 +676,11 @@ namespace ToDoManagerTests {
         /// <summary>
         /// Exportで不正な拡張子のファイルの保存を行い、NotSupportedExceptionが発生すること
         /// </summary>
-        [Test]
-        public void Export_不正な拡張子のファイルを保存_NotSupportedExceptionが発生する() {
-            var wFilePath = Path.Combine(FTempDirectory, "test.txt");
-            File.WriteAllText(wFilePath, "dummy");
+        /// <param name="vFileName">保存するファイル名</param>
+        [TestCase("test.txt")]
+        [TestCase("test")]
+        public void Export_不正な拡張子のファイルを保存_NotSupportedExceptionが発生する(string vFileName) {
+            var wFilePath = Path.Combine(FTempDirectory, vFileName);
 
             var wSaveService = new TodoService();
             Assert.That(() => wSaveService.Export(wFilePath), Throws.TypeOf<NotSupportedException>());

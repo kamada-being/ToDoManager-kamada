@@ -29,7 +29,7 @@ namespace ToDoManagerTests {
         /// 優先度が未設定のとき、デフォルト値が中であること
         /// </summary>
         [Test]
-        public void ToString_Priorityが未設定のとき_中になる() {
+        public void Priority_未設定のとき_中になる() {
             var wItem = new TodoItem { Title = "Test" };
             Assert.That(wItem.Priority, Is.EqualTo(PriorityEnum.中));
         }
